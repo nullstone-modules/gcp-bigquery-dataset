@@ -1,0 +1,16 @@
+org_name: nullstone
+name: gcp-bigquery-dataset
+friendly_name: BigQuery Dataset
+description: Creates a Google Cloud BigQuery dataset as a Nullstone datastore
+category: datastore
+subcategory: ""
+provider_types:
+    - gcp
+platform: bigquery
+subplatform: ""
+type: ""
+appCategories: []
+is_public: true
+tool_name: opentofu
+include: []
+source_url: https://github.com/nullstone-modules/gcp-bigquery-dataset
