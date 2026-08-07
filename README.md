@@ -12,9 +12,40 @@ without changing downstream connections.
 
 ## Location
 
-The dataset is created in the region configured for the Nullstone environment
-(injected via the provider configuration). The location cannot be changed after
-the dataset is created.
+`location` defaults to `{{ GCP_MULTI_REGION }}` — the BigQuery multi-region
+containing the environment's GCP region. A `us-*` environment gets `US`,
+`europe-*` gets `EU`.
+
+| Value                    | Resolves to                                              |
+|--------------------------|-----------------------------------------------------------|
+| `{{ GCP_MULTI_REGION }}` | `US`, `EU`, or the environment's region (default)         |
+| `{{ GCP_REGION }}`       | the environment's region, e.g. `us-central1`              |
+
+A literal (`US`, `EU`, `asia-northeast1`) also works.
+
+BigQuery has exactly two multi-regions, `US` and `EU`. There is **no** `ASIA`
+multi-region, and datasets cannot use a dual-region. Every other environment —
+`asia`, `northamerica`, `southamerica`, `australia`, `me`, `africa` — resolves
+to its own region. This is deliberately narrower than `gcp-gcs-bucket`'s
+equivalent variable, which does offer `ASIA`.
+
+The location cannot be changed after the dataset is created. Changing it
+replaces the dataset.
+
+### Colocating with a GCS bucket
+
+A BigQuery load job requires the dataset and the source bucket to be in the same
+regional or multi-regional location. A cross-location load **fails** — it does
+not merely cost more.
+
+Leaving this and `gcp-gcs-bucket`'s `location` both at their defaults colocates
+them in a `us-*` or `europe-*` environment: both resolve to `US` or `EU`.
+
+Elsewhere they will not match, because the bucket's `{{ GCP_MULTI_REGION }}`
+offers `ASIA` and this one cannot. In an `asia-*` environment, set both
+explicitly — either both to `{{ GCP_REGION }}`, or the dataset to its region and
+the bucket to a dual-region containing that region (`ASIA1` covers Tokyo and
+Osaka).
 
 ## Naming
 
