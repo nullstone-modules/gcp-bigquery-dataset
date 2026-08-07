@@ -22,6 +22,38 @@ BigQuery dataset ids may only contain letters, numbers, and underscores. The id
 is derived from the Nullstone block reference (with hyphens replaced by
 underscores) plus a short random suffix to guarantee uniqueness.
 
+## Customer-managed encryption (CMEK)
+
+By default BigQuery encrypts the dataset with Google-managed keys. To use your
+own key, connect a `cmek` connection to a Cloud KMS key — a `gcp-kms-key` block,
+or anything satisfying the `datastore/gcp/kms` contract:
+
+```yaml
+connections:
+  cmek: warehouse-key
+```
+
+When connected, the module sets the dataset's `default_encryption_configuration`,
+which applies to every table created in the dataset that does not specify its own
+key.
+
+The module also grants the BigQuery service agent
+`roles/cloudkms.cryptoKeyEncrypterDecrypter` on the key. BigQuery encrypts through
+its own per-project service agent rather than the caller's credentials, so without
+that grant the dataset fails to create with a permission error that does not
+obviously point at the key. Wiring CMEK to a connection rather than a raw key name
+is what makes the grant automatic.
+
+Two constraints worth knowing before connecting one:
+
+- **The key and the dataset must be location-compatible.** A regional dataset
+  needs a key in the same region; a multi-region dataset needs a key in a matching
+  multi-region. Since both default to the environment region, leaving both at
+  their defaults works.
+- **Losing the key loses the data.** Disabling or destroying the key version makes
+  the dataset unreadable. `gcp-kms-key` defaults to a 30-day destroy window and
+  sets `prevent_destroy` for exactly this reason.
+
 ## Table expiration
 
 Set `default_table_expiration_days` greater than 0 to automatically delete

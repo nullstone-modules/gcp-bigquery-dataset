@@ -11,5 +11,18 @@ resource "google_bigquery_dataset" "this" {
   // When true, `tofu destroy` can remove a dataset that still contains tables.
   delete_contents_on_destroy = var.delete_contents_on_destroy
 
-  depends_on = [google_project_service.bigquery]
+  // Applies to every table created in the dataset that does not specify its own key.
+  dynamic "default_encryption_configuration" {
+    for_each = local.has_cmek ? [local.cmek_key_id] : []
+
+    content {
+      kms_key_name = default_encryption_configuration.value
+    }
+  }
+
+  // The IAM grant must land before the dataset is created, or BigQuery rejects the key.
+  depends_on = [
+    google_project_service.bigquery,
+    google_kms_crypto_key_iam_member.bigquery,
+  ]
 }
